@@ -5,6 +5,9 @@
 > `fundus_viewer/` has moved to its own repository:
 > **[kukje1980/Image-capture](https://github.com/kukje1980/Image-capture)**.
 
+> A separate standalone Windows program for corneal endothelial cell (specular microscope)
+> capture, analysis and reporting — Korean UI — lives in **[`specular/`](specular/README.md)**.
+
 A FastAPI + web application for recording, analysing and reporting clinical
 visual electrophysiology studies following the current **ISCEV** standards:
 

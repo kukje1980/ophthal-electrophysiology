@@ -1,0 +1,6 @@
+PySide6>=6.6
+numpy>=1.26
+opencv-python-headless>=4.9
+pyserial>=3.5
+# 기존 KSS 데이터(MDB) 이관에만 필요 — Windows + Access ODBC 드라이버
+pyodbc>=5.0; sys_platform == "win32"
