@@ -1,0 +1,34 @@
+.stim { word-break: keep-all; }
+.stim h2 { font-size: 16px; margin: 0; }
+.stim .card { min-width: 0; }
+.stim-choose, .stim-panels, .stim-grid { display: grid; gap: 16px; }
+.stim-choose { grid-template-columns: 1fr 1.2fr auto; align-items: center; }
+.stim-edition { display: grid; gap: 3px; font-size: 13px; }
+.stim-edition span { color: var(--warn); }
+.stim-panels { grid-template-columns: minmax(310px, 2fr) minmax(0, 3fr); }
+.stim-grid { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: end; gap: 12px; margin: 10px 0; }
+.stim .field, .stim select, .stim input { min-width: 0; width: 100%; }
+.stim input { font: 14px var(--mono); }
+.stim-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.stim .note, .stim-foot { line-height: 1.65; color: var(--muted); margin: 10px 0; }
+.stim-foot { font-size: 13px; }
+.stim-foot a { display: inline-block; margin: 0 14px 4px 0; }
+.stim details { background: var(--surface-2); border-radius: var(--r); padding: 12px; }
+.stim summary { cursor: pointer; color: var(--brand-700); font-weight: 600; }
+#meter .stim-grid { grid-template-columns: repeat(auto-fit,minmax(132px,1fr)); }
+#pattern-controls, #mf-controls { border-top: 1px solid var(--line); padding-top: 14px; margin-bottom: 12px; }
+#geometry { font-variant-numeric: tabular-nums; font-size: 14px; line-height: 1.8; white-space: pre-line; }
+#problem, .stim-caution, #result { border-radius: var(--r); padding: 10px 12px; background: var(--warn-bg); color: var(--warn); font-size: 13px; }
+#problem, #result.bad { color: var(--bad); background: var(--bad-bg); }
+#result.ok { color: var(--ok); background: var(--ok-bg); }
+.stim-stage { margin: 14px 0; background: var(--glass); overflow: hidden; }
+.stim-stage canvas { display: block; width: 100%; height: auto; }
+.stim-stage:fullscreen { padding: 0; margin: 0; background: #000; cursor: none; }
+.stim-stage:fullscreen canvas { width: 100%; height: 100%; image-rendering: pixelated; }
+@media(max-width: 1000px) {
+  .stim-panels, .stim-choose { grid-template-columns: minmax(0,1fr); gap: 10px; }
+}
+.stim #meter { background: var(--surface); padding: 16px 20px; }
+#screen-info { color: var(--brand-700); font-weight: 600; }
+#distanceMm, #display { margin-bottom: 8px; }
+#timing:empty, #problem:empty { display: none; }

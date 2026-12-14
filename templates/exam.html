@@ -56,7 +56,9 @@
       <div class="field span2">프로토콜 단계 (Steps)
         <ul class="step-list" id="step-list"><li class="muted">—</li></ul>
       </div>
-      <div class="field span2">자극 조건 (Stimulus)
+      <div class="field span2">
+        <label for="stim-step">자극기 모니터에 표시할 단계</label>
+        <select id="stim-step"></select>
         <div class="chips" id="stim-chips" style="margin-top:2px"></div>
       </div>
     </div>
@@ -82,7 +84,7 @@
     </ol>
     <p id="exam-msg" class="msg"></p>
     <div class="capture-foot">
-      <button class="btn dark small" id="stim-btn" type="button">
+      <button class="btn dark small" id="stim-btn" type="button" disabled>
         <svg class="ico"><use href="#i-monitor"/></svg>자극기 모니터 열기</button>
     </div>
   </section>
@@ -107,24 +109,37 @@ const VISIT_TESTS = {{ visit_tests | tojson }};
 
 const ttSel = document.getElementById("test-type");
 const protoSel = document.getElementById("protocol");
+const stimStep = document.getElementById("stim-step");
+const stimBtn = document.getElementById("stim-btn");
 let stepLabels = {};
 
 async function showProtocol() {
   const list = document.getElementById("step-list");
+  const protocol = protoSel.value;
+  stimBtn.disabled = true;
+  stimStep.replaceChildren();
+  document.getElementById("stim-chips").replaceChildren();
   try {
-    const p = await api(`/api/protocols/${encodeURIComponent(protoSel.value)}`);
+    const p = await api(`/api/protocols/${encodeURIComponent(protocol)}`);
+    if (protoSel.value !== protocol) return;
     document.getElementById("proto-std").textContent = p.standard || "—";
     stepLabels = Object.fromEntries(p.steps.map(s => [s.key, s.label]));
     list.innerHTML = p.steps.map(s => `
       <li><span class="k">${escHtml(s.key)}</span><span>${escHtml(s.label)}</span>
         <span class="m">${s.duration_ms} ms · ${s.markers.join("/")}</span></li>`).join("");
-    document.getElementById("stim-chips").innerHTML = stimChips(p.steps[0] || {});
+    stimStep.replaceChildren(...p.steps.map(s => new Option(`${s.key} · ${s.label}`, s.key)));
+    stimStep.onchange = () => {
+      document.getElementById("stim-chips").innerHTML = stimChips(p.steps[stimStep.selectedIndex] || {});
+    };
+    stimStep.onchange();
+    stimBtn.disabled = !stimStep.value;
   } catch (e) {
+    if (protoSel.value !== protocol) return;
     list.innerHTML = `<li class="muted">${escHtml(e.message)}</li>`;
   }
 }
 
-/* Key stimulus parameters of the first step, as compact chips. */
+/* Key stimulus parameters of the selected step, as compact chips. */
 function stimChips(step) {
   const s = step.stimulus || {}, out = [];
   const chip = (html) => `<span class="chip mono">${html}</span>`;
@@ -155,8 +170,8 @@ ttSel.addEventListener("change", fillProtocols);
 protoSel.addEventListener("change", showProtocol);
 fillProtocols();
 
-document.getElementById("stim-btn").addEventListener("click", () => {
-  const url = `/stimulus?protocol=${encodeURIComponent(protoSel.value)}`;
+stimBtn.addEventListener("click", () => {
+  const url = "/stimulus?" + new URLSearchParams({ protocol: protoSel.value, step: stimStep.value });
   window.open(url, "stimulus-monitor",
     "width=1000,height=720,menubar=no,toolbar=no");
 });

@@ -105,6 +105,7 @@
     </label>
     <label class="field">프로토콜<select id="rec-protocol"></select></label>
     <label class="field">Step<select id="rec-step"></select></label>
+    <button class="btn" id="rec-stim" type="button" disabled><svg class="ico"><use href="#i-monitor"/></svg>자극기 모니터 열기</button>
     <label class="field">눈<select id="rec-eye"><option value="OD">OD (우)</option><option value="OS">OS (좌)</option></select></label>
     <label class="field narrow">목표 sweeps<input id="rec-target" type="number" min="1" value="50"></label>
     <button class="btn primary" id="rec-save"><svg class="ico"><use href="#i-download"/></svg>저장</button>
@@ -548,6 +549,7 @@ if (recCard) {
   function fillSteps() {
     const p = protocols[protoSel.value]; if (!p) return;
     stepSel.innerHTML = p.steps.map(s => `<option value="${s.key}">${s.key} · ${s.label}</option>`).join("");
+    S("rec-stim").disabled = !stepSel.value;
     applyStep();
   }
   function applyStep() {  // match epoch + artifact limit to the step while the average is empty
@@ -557,6 +559,10 @@ if (recCard) {
   }
   protoSel.addEventListener("change", fillSteps);
   stepSel.addEventListener("change", applyStep);
+  S("rec-stim").addEventListener("click", () => {
+    const url = "/stimulus?" + new URLSearchParams({ protocol: protoSel.value, step: stepSel.value });
+    window.open(url, "stimulus-monitor", "width=1000,height=720,menubar=no,toolbar=no");
+  });
   S("rec-eye").addEventListener("change", (e) => { e.target.dataset.touched = "1"; });
 
   let searchSeq = 0;

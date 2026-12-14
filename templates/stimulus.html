@@ -1,237 +1,103 @@
 {% extends "base.html" %}
-{% block title %}자극기 모니터 · ERG·VEP{% endblock %}
+{% block title %}자극기 설정 · ERG·VEP{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/stimulus.css">{% endblock %}
 {% block content %}
-<div class="page-head no-print">
+<div class="page-head">
   <div>
-    <a class="back" href="javascript:history.back()"><svg class="ico"><use href="#i-back"/></svg>뒤로</a>
-    <p class="eyebrow">Monitor stimulator</p>
-    <h1>자극기 모니터</h1>
+    <button type="button" class="back btn ghost small" id="back">← 돌아가기</button>
+    <p class="eyebrow">Stimulus monitor</p>
+    <h1>자극기 설정</h1>
   </div>
   <div class="btn-row">
-    <button class="btn" id="toggle"><svg class="ico"><use href="#i-pause"/></svg>일시정지</button>
-    <button class="btn primary" id="fs"><svg class="ico"><use href="#i-expand"/></svg>전체 화면</button>
+    <button class="btn" id="toggle" disabled>재생</button>
+    <button class="btn primary" id="fs" disabled>전체 화면</button>
   </div>
 </div>
-
-<section class="card stim-toolbar no-print">
-  <div class="stim-controls">
-    <label class="field">모드 (Mode)
-      <select id="mode">
-        <option value="pattern">Pattern reversal</option>
-        <option value="flash">Flash</option>
-        <option value="flicker">Flicker</option>
-        <option value="mfocal">Multifocal (mfERG)</option>
-      </select>
-    </label>
-    <label class="field">Hexagons
-      <select id="hexagons">
-        <option value="61">61</option>
-        <option value="103">103</option>
-      </select>
-    </label>
-    <label class="field">Check (deg)<input id="check_deg" type="number" step="0.05" value="1.0"></label>
-    <label class="field">Contrast<input id="contrast" type="number" step="0.01" min="0" max="1" value="0.97"></label>
-    <label class="field">Rate (Hz)<input id="rate_hz" type="number" step="0.5" value="2"></label>
+<div class="stim" id="stim-config">
+  <section class="card stim-choose">
+    <label class="field">검사 프로토콜<select id="protocol" disabled></select></label>
+    <label class="field">자극 단계<select id="step" disabled></select></label>
+    <div class="stim-edition"><b id="edition">프로토콜 확인 중</b><span>모니터 미리보기</span></div>
+  </section>
+  <p id="problem" role="alert" hidden></p>
+  <div class="stim-panels" id="panels" hidden>
+    <section class="card">
+      <div class="stim-top"><h2>모니터</h2><span class="tag neutral" id="source">자동 인식</span></div>
+      <p id="screen-info"></p>
+      <label class="field">화면 크기
+        <select id="display">
+          <option value="27">27형 · 기본</option>
+          <option value="26.7">26.7형 · Dell AW2725DF 등</option>
+          <option value="26.5">26.5형</option>
+          <option value="24">24형</option>
+          <option value="32">32형</option>
+          <option value="custom">표시 영역 직접 입력</option>
+        </select>
+      </label>
+      <div class="stim-grid" id="custom" hidden>
+        <label class="field">표시 폭 (mm)<input id="widthMm" type="number" min="1" step="any"></label>
+        <label class="field">표시 높이 (mm)<input id="heightMm" type="number" min="1" step="any"></label>
+      </div>
+      <label class="field">눈에서 화면 중앙까지 (mm)<input id="distanceMm" type="number" min="1" step="any" value="1000"></label>
+      <p class="note">표시 영역은 선택한 대각선과 화면 비율로 추정합니다. 모니터와 거리에 맞춰 값을 바꾸면 바로 반영됩니다.</p>
+      <div id="pattern-controls">
+        <h2>패턴 반전</h2>
+        <div class="stim-grid">
+          <label class="field">한 칸 목표 (°)<input id="checkDeg" type="number" step="any"></label>
+          <label class="field">초당 반전 (rps)<input id="reversalRps" type="number" step="any"></label>
+        </div>
+        <p class="note" id="limits"></p>
+      </div>
+      <div id="mf-controls" hidden>
+        <label class="field">수평 시야 (°)<input id="mf-field" type="number" min="40" max="50" step="any" value="50"></label>
+        <p class="note">주변부를 확대한 배열 예시입니다. 재생은 모의 자극이며 임상용 m-sequence를 생성하지 않습니다.</p>
+      </div>
+      <div id="flash-controls" hidden>
+        <label class="field">빈도 (Hz)<input type="number" id="flashRate" step="any" min="0.1"></label>
+      </div>
+      <button class="btn small" id="reset">단계 기본값 복원</button>
+    </section>
+    <section class="card stim-output">
+      <div class="stim-top"><h2>자극 영역</h2><span class="tag neutral" id="kind">축소 미리보기</span></div>
+      <div id="stage" class="stim-stage">
+        <canvas id="stim-canvas" aria-label="자극 무늬 미리보기"></canvas>
+      </div>
+      <div id="geometry" aria-live="polite"></div>
+      <p class="note" id="instructions"></p>
+      <p class="stim-caution" id="timing" role="status"></p>
+    </section>
   </div>
-</section>
+  <details class="card" id="meter" hidden>
+    <summary>선택 사항 · 밝기와 대비 확인</summary>
+    <p class="note">입력하지 않아도 자극을 표시할 수 있습니다. 휘도 단위는 cd/m²입니다.</p>
+    <p id="requirements"></p>
 
-<div class="stim-stage" id="stage">
-  <canvas id="stim-canvas" width="960" height="600"></canvas>
-  <div class="stim-readout" id="readout"></div>
+      <p class="note">RGB 코드는 각 채널의 0~255 입력값입니다. 휘도계로 목표 밝기에 맞춘 뒤 실제 휘도를 아래에 입력하세요. 바깥 회색은 패턴의 평균 휘도에 맞춥니다.</p>
+      <div class="stim-grid">
+        <label class="field">흰 칸 코드<input type="number" id="high" min="1" max="255" value="255"></label>
+        <label class="field">검은 칸 코드<input type="number" id="low" min="0" max="254" value="0"></label>
+        <label class="field">배경 코드<input type="number" id="surround" min="0" max="255" value="186"></label>
+      </div>
+    <p class="note">정지 무늬에서 중앙 네 칸과 모서리 네 칸을 각각 3회 이상 측정해 백색·흑색별 중앙값을 입력하세요. 측정 지름은 한 칸의 절반 이하로 맞춥니다.</p>
+    <div class="stim-grid">
+      <label class="field">중앙 흰 칸<input id="white" type="number" step="any" min="0"></label>
+      <label class="field">중앙 검은 칸<input id="black" type="number" step="any" min="0"></label>
+      <label class="field">외곽 흰 칸<input id="peripheralWhite" type="number" step="any" min="0"></label>
+      <label class="field">외곽 검은 칸<input id="peripheralBlack" type="number" step="any" min="0"></label>
+    </div>
+    <p id="result" role="status"></p>
+  </details>
+  <div class="stim-foot">
+    <p>검사용 장비에 연결하기 전, 평균 휘도의 순간 변화와 화면 중앙의 실제 반전 시점을 광센서로 확인하세요. 브라우저는 증폭기에 TTL 신호를 보내지 않습니다.</p>
+    <a href="https://link.springer.com/article/10.1007/s10633-025-10042-1" target="_blank" rel="noopener">VEP 2025</a>
+    <a href="https://link.springer.com/article/10.1007/s10633-024-09970-1" target="_blank" rel="noopener">PERG 2024</a>
+    <a href="https://link.springer.com/article/10.1007/s10633-023-09932-z" target="_blank" rel="noopener">교정 지침 2023</a>
+    <a href="https://iscev.wildapricot.org/standards" target="_blank" rel="noopener">ISCEV 표준 목록 ↗</a>
+  </div>
 </div>
-
-<p class="note no-print">
-  환자용 <b>모니터 자극기</b> 표시면입니다. 실제 장비에서는 자극 디스플레이에서 전체 화면으로
-  실행되며, 앰프가 트리거로 매 반전/플래시를 기록합니다. 키: <kbd>Space</kbd> 정지 ·
-  <kbd>F</kbd> 플래시 · <kbd>P</kbd> 패턴.
-</p>
-
-<script>
-const qs = new URLSearchParams(location.search);
-const canvas = document.getElementById("stim-canvas");
-const ctx = canvas.getContext("2d");
-const readout = document.getElementById("readout");
-const $ = (id) => document.getElementById(id);
-
-function applyQuery() {
-  if (qs.get("mode")) $("mode").value = qs.get("mode");
-  for (const k of ["check_deg", "contrast", "rate_hz"]) {
-    if (qs.get(k)) $(k).value = qs.get(k);
-  }
-}
-
-// Optionally pull stimulus parameters straight from a protocol step.
-async function applyProtocol() {
-  const key = qs.get("protocol"), stepKey = qs.get("step");
-  if (!key) return;
-  try {
-    const proto = await api(`/api/protocols/${key}`);
-    const step = (proto.steps || []).find(s => s.key === stepKey) || proto.steps[0];
-    if (!step) return;
-    const s = step.stimulus || {};
-    const kind = step.kind;
-    $("mode").value = kind === "flicker" ? "flicker"
-      : kind === "mferg" ? "mfocal"
-      : (kind === "perg" || kind === "vep_pr") ? "pattern" : "flash";
-    if (s.check_deg) $("check_deg").value = s.check_deg;
-    if (s.contrast) $("contrast").value = s.contrast;
-    if (s.hexagons) $("hexagons").value = s.hexagons;
-    $("rate_hz").value = s.reversal_hz || s.rate_hz || 2;
-    readout.dataset.label = step.label || stepKey || key;
-  } catch (e) { /* ignore */ }
-}
-
-let phase = 0;          // 0/1 checkerboard parity (pattern), flash on/off
-let running = true;
-let lastSwitch = performance.now();
-let flashUntil = 0;
-
-function checkerboard(parity) {
-  const W = canvas.width, H = canvas.height;
-  const contrast = Math.min(1, Math.max(0, parseFloat($("contrast").value) || 0.97));
-  const hi = Math.round(127.5 + 127.5 * contrast);   // bright check
-  const lo = Math.round(127.5 - 127.5 * contrast);   // dark check
-  // Map "deg" to an on-screen check size (assumed geometry); clamp sensibly.
-  const deg = Math.max(0.1, parseFloat($("check_deg").value) || 1.0);
-  const size = Math.max(8, Math.round(deg * 34));     // px per check
-  const cols = Math.ceil(W / size), rows = Math.ceil(H / size);
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const on = ((r + c + parity) % 2) === 0;
-      ctx.fillStyle = `rgb(${on ? hi : lo},${on ? hi : lo},${on ? hi : lo})`;
-      ctx.fillRect(c * size, r * size, size, size);
-    }
-  }
-}
-
-// Multifocal hexagon array ------------------------------------------------
-let mfCache = null;
-
-function buildMf(count) {
-  // Smallest hexagonal ring count R whose tiling holds >= `count` hexagons
-  // (1 + 3R(R+1)); then keep the `count` most central cells.
-  let R = 0;
-  while (1 + 3 * R * (R + 1) < count) R++;
-  const cells = [];
-  for (let q = -R; q <= R; q++) {
-    for (let r = Math.max(-R, -q - R); r <= Math.min(R, -q + R); r++) {
-      const dist = (Math.abs(q) + Math.abs(r) + Math.abs(q + r)) / 2;
-      cells.push({ q, r, dist, ang: Math.atan2(r + q / 2, q) });
-    }
-  }
-  cells.sort((a, b) => a.dist - b.dist || a.ang - b.ang);
-  const kept = cells.slice(0, count);
-
-  const W = canvas.width, H = canvas.height, sqrt3 = Math.sqrt(3);
-  // Base hex radius, leaving room for the eccentric stretch towards the edge.
-  const base = Math.min(W, H) / (2 * (R + 1) * (1 + 0.12 * R) * 1.55);
-  for (const c of kept) {
-    const px = base * sqrt3 * (c.q + c.r / 2);  // pointy-top axial -> pixel
-    const py = base * 1.5 * c.r;
-    const stretch = 1 + 0.12 * c.dist;          // peripheral hexes spread out
-    c.x = W / 2 + px * stretch;
-    c.y = H / 2 + py * stretch;
-    c.size = base * 0.95 * (1 + 0.13 * c.dist); // and grow with eccentricity
-  }
-  return { count, cells: kept };
-}
-
-function drawHex(cx, cy, size, fill) {
-  ctx.beginPath();
-  for (let k = 0; k < 6; k++) {
-    const a = Math.PI / 180 * (60 * k - 30);   // pointy-top vertices
-    const x = cx + size * Math.cos(a), y = cy + size * Math.sin(a);
-    k === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-  }
-  ctx.closePath();
-  ctx.fillStyle = fill; ctx.fill();
-  ctx.strokeStyle = "#444"; ctx.lineWidth = 1; ctx.stroke();
-}
-
-function drawMfocal(now) {
-  const count = parseInt($("hexagons").value, 10) || 61;
-  if (!mfCache || mfCache.count !== count) mfCache = buildMf(count);
-  const W = canvas.width, H = canvas.height;
-  ctx.fillStyle = "#7f7f7f"; ctx.fillRect(0, 0, W, H);  // mean-luminance surround
-  // Each hexagon follows its own pseudo-random binary m-sequence; advance the
-  // sequence ~16x/s while running so the array visibly flickers.
-  const step = running ? Math.floor(now / 60) : 0;
-  for (let i = 0; i < mfCache.cells.length; i++) {
-    const c = mfCache.cells[i];
-    const bit = (((step * 73856093) ^ (i * 19349663) ^ ((step >> 1) * 83492791))
-                 >>> ((i + step) % 17)) & 1;
-    drawHex(c.x, c.y, c.size, bit ? "#ffffff" : "#000000");
-  }
-}
-
-function fixation() {
-  const W = canvas.width, H = canvas.height, cx = W / 2, cy = H / 2;
-  ctx.strokeStyle = "#e11d48"; ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(cx - 14, cy); ctx.lineTo(cx + 14, cy);
-  ctx.moveTo(cx, cy - 14); ctx.lineTo(cx, cy + 14);
-  ctx.stroke();
-}
-
-function render(now) {
-  const mode = $("mode").value;
-  const rate = Math.max(0.1, parseFloat($("rate_hz").value) || 2);
-  const W = canvas.width, H = canvas.height;
-
-  if (mode === "pattern") {
-    // ISCEV "reversal rate" counts each reversal; rate = reversals/second,
-    // so one phase flip per reversal: interval = 1000/rate.
-    const interval = 1000 / rate;
-    if (running && now - lastSwitch >= interval) { phase ^= 1; lastSwitch = now; }
-    checkerboard(phase);
-    fixation();
-    readout.textContent =
-      `${readout.dataset.label || "Pattern reversal"} · ${rate} rev/s · `
-      + `${$("check_deg").value}° checks · ${Math.round($("contrast").value*100)}% contrast`;
-  } else if (mode === "flicker") {
-    const interval = 1000 / (2 * rate);
-    if (running && now - lastSwitch >= interval) { phase ^= 1; lastSwitch = now; }
-    ctx.fillStyle = phase ? "#ffffff" : "#000000";
-    ctx.fillRect(0, 0, W, H);
-    fixation();
-    readout.textContent = `Flicker · ${rate} Hz full-field`;
-  } else if (mode === "mfocal") {
-    drawMfocal(now);
-    fixation();
-    const count = parseInt($("hexagons").value, 10) || 61;
-    readout.textContent =
-      `${readout.dataset.label || "Multifocal mfERG"} · ${count} hexagons · `
-      + `m-sequence (eccentricity-scaled)`;
-  } else { // flash
-    const interval = 1000 / rate;
-    if (running && now - lastSwitch >= interval) { flashUntil = now + 4; lastSwitch = now; }
-    ctx.fillStyle = "#000000"; ctx.fillRect(0, 0, W, H);
-    if (now < flashUntil) { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H); }
-    fixation();
-    readout.textContent = `Flash · ${rate}/s (Ganzfeld)`;
-  }
-  requestAnimationFrame(render);
-}
-
-$("toggle").addEventListener("click", () => {
-  running = !running;
-  $("toggle").innerHTML = running ? '<svg class="ico"><use href="#i-pause"/></svg>일시정지'
-                                  : '<svg class="ico"><use href="#i-play"/></svg>재개';
-});
-$("fs").addEventListener("click", () => {
-  if (!document.fullscreenElement) $("stage").requestFullscreen?.();
-  else document.exitFullscreen?.();
-});
-document.addEventListener("keydown", (e) => {
-  if (e.code === "Space") { e.preventDefault(); $("toggle").click(); }
-  if (e.key === "f" || e.key === "F") $("mode").value = "flash";
-  if (e.key === "p" || e.key === "P") $("mode").value = "pattern";
-});
-
-(async function () {
-  applyQuery();
-  await applyProtocol();
-  requestAnimationFrame(render);
-})();
-</script>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/iscev-pattern.js"></script>
+<script src="/static/js/iscev-mf.js"></script>
+<script src="/static/js/stimulus.js"></script>
 {% endblock %}

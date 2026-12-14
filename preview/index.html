@@ -253,16 +253,13 @@
   .empty { text-align: center; color: var(--muted); padding: 34px 10px; font-size: 14px; }
 
   /* Stimulus monitor ------------------------------------------------ */
-  .stim-controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
-  .stim-controls .field { min-width: 96px; }
-  .stim-controls input { width: 100px; }
-  .stim-controls .btn { margin-left: auto; }
-  .stage { position: relative; background: #000; border-radius: 14px; overflow: hidden; margin: 25px 7px 0;
-    box-shadow: 0 0 0 1px #070a0e, 0 0 0 6px #151c25, 0 0 0 7px #29333f, var(--sh-2); }
-  .readout { position: absolute; left: 14px; bottom: 12px; display: inline-flex; align-items: center; gap: 8px;
-    color: #e2e8f0; background: rgba(10,14,19,.72); border: 1px solid rgba(255,255,255,.08);
-    padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-family: var(--mono); }
-  .readout::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+  #view-stim { --r: 9px; --brand-700: var(--brand); }
+  #view-stim [hidden] { display: none !important; }
+  #view-stim .btn-row { display: flex; gap: 10px; justify-content: end; }
+  #view-stim .btn { padding: 8px 14px; font-size: 14px; width: auto; min-height: 36px; height: auto; border-radius: 8px; }
+  #view-stim .card { margin: 14px 0 0; }
+  #view-stim .tag { font-size: 12px; color: var(--muted); }
+  #view-stim .back { display: none; }
   .note { font-size: 12.5px; color: var(--muted); margin: 18px 0 0; }
   kbd { font-family: var(--mono); background: var(--surface); border: 1px solid var(--line-2);
     border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; font-size: 11px; }
@@ -282,10 +279,11 @@
     h1 { font-size: 22px; }
     .wf-head { padding: 12px 16px; }
     .legend { margin-left: 0; }
-    .stim-controls .btn { margin-left: 0; }
+
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
+<link rel="stylesheet" href="../static/css/stimulus.css">
 </head>
 <body>
 <header class="topbar">
@@ -334,7 +332,7 @@
         </div>
         <div class="setup">
           <label class="field">프로토콜 (Protocol)
-            <select id="protocol"></select>
+            <select id="exam-protocol"></select>
           </label>
           <div class="field">측정 안 (Eyes)
             <div class="seg" role="radiogroup" aria-label="Eyes">
@@ -371,34 +369,100 @@
 
   <!-- ============ Stimulus monitor ============ -->
   <section id="view-stim" role="tabpanel" aria-labelledby="tab-stim" class="hidden">
-    <div class="card">
-      <div class="stim-controls">
-        <label class="field">모드 (Mode)
-          <select id="mode">
-            <option value="pattern">Pattern reversal</option>
-            <option value="flash">Flash</option>
-            <option value="flicker">Flicker</option>
-            <option value="mfocal">Multifocal (mfERG)</option>
-          </select>
-        </label>
-        <label class="field">Hexagons
-          <select id="hexagons"><option>61</option><option>103</option></select>
-        </label>
-        <label class="field">Check °
-          <input id="check_deg" type="number" step="0.05" value="1.0"></label>
-        <label class="field">Contrast
-          <input id="contrast" type="number" step="0.01" min="0" max="1" value="0.97"></label>
-        <label class="field">Rate Hz
-          <input id="rate_hz" type="number" step="0.5" value="2"></label>
-        <button class="btn" id="toggle">일시정지</button>
+    <!-- Same controls and geometry code as templates/stimulus.html. -->
+<div class="page-head">
+  <div>
+    <button type="button" class="back btn ghost small" id="back">← 돌아가기</button>
+    <p class="eyebrow">Stimulus monitor</p>
+    <h1>자극기 설정</h1>
+  </div>
+  <div class="btn-row">
+    <button class="btn" id="toggle" disabled>재생</button>
+    <button class="btn primary" id="fs" disabled>전체 화면</button>
+  </div>
+</div>
+<div class="stim" id="stim-config">
+  <section class="card stim-choose">
+    <label class="field">검사 프로토콜<select id="protocol" disabled></select></label>
+    <label class="field">자극 단계<select id="step" disabled></select></label>
+    <div class="stim-edition"><b id="edition">프로토콜 확인 중</b><span>모니터 미리보기</span></div>
+  </section>
+  <p id="problem" role="alert" hidden></p>
+  <div class="stim-panels" id="panels" hidden>
+    <section class="card">
+      <div class="stim-top"><h2>모니터</h2><span class="tag neutral" id="source">자동 인식</span></div>
+      <p id="screen-info"></p>
+      <label class="field">화면 크기
+        <select id="display">
+          <option value="27">27형 · 기본</option>
+          <option value="26.7">26.7형 · Dell AW2725DF 등</option>
+          <option value="26.5">26.5형</option>
+          <option value="24">24형</option>
+          <option value="32">32형</option>
+          <option value="custom">표시 영역 직접 입력</option>
+        </select>
+      </label>
+      <div class="stim-grid" id="custom" hidden>
+        <label class="field">표시 폭 (mm)<input id="widthMm" type="number" min="1" step="any"></label>
+        <label class="field">표시 높이 (mm)<input id="heightMm" type="number" min="1" step="any"></label>
       </div>
+      <label class="field">눈에서 화면 중앙까지 (mm)<input id="distanceMm" type="number" min="1" step="any" value="1000"></label>
+      <p class="note">표시 영역은 선택한 대각선과 화면 비율로 추정합니다. 모니터와 거리에 맞춰 값을 바꾸면 바로 반영됩니다.</p>
+      <div id="pattern-controls">
+        <h2>패턴 반전</h2>
+        <div class="stim-grid">
+          <label class="field">한 칸 목표 (°)<input id="checkDeg" type="number" step="any"></label>
+          <label class="field">초당 반전 (rps)<input id="reversalRps" type="number" step="any"></label>
+        </div>
+        <p class="note" id="limits"></p>
+      </div>
+      <div id="mf-controls" hidden>
+        <label class="field">수평 시야 (°)<input id="mf-field" type="number" min="40" max="50" step="any" value="50"></label>
+        <p class="note">주변부를 확대한 배열 예시입니다. 재생은 모의 자극이며 임상용 m-sequence를 생성하지 않습니다.</p>
+      </div>
+      <div id="flash-controls" hidden>
+        <label class="field">빈도 (Hz)<input type="number" id="flashRate" step="any" min="0.1"></label>
+      </div>
+      <button class="btn small" id="reset">단계 기본값 복원</button>
+    </section>
+    <section class="card stim-output">
+      <div class="stim-top"><h2>자극 영역</h2><span class="tag neutral" id="kind">축소 미리보기</span></div>
+      <div id="stage" class="stim-stage">
+        <canvas id="stim-canvas" aria-label="자극 무늬 미리보기"></canvas>
+      </div>
+      <div id="geometry" aria-live="polite"></div>
+      <p class="note" id="instructions"></p>
+      <p class="stim-caution" id="timing" role="status"></p>
+    </section>
+  </div>
+  <details class="card" id="meter" hidden>
+    <summary>선택 사항 · 밝기와 대비 확인</summary>
+    <p class="note">입력하지 않아도 자극을 표시할 수 있습니다. 휘도 단위는 cd/m²입니다.</p>
+    <p id="requirements"></p>
+
+      <p class="note">RGB 코드는 각 채널의 0~255 입력값입니다. 휘도계로 목표 밝기에 맞춘 뒤 실제 휘도를 아래에 입력하세요. 바깥 회색은 패턴의 평균 휘도에 맞춥니다.</p>
+      <div class="stim-grid">
+        <label class="field">흰 칸 코드<input type="number" id="high" min="1" max="255" value="255"></label>
+        <label class="field">검은 칸 코드<input type="number" id="low" min="0" max="254" value="0"></label>
+        <label class="field">배경 코드<input type="number" id="surround" min="0" max="255" value="186"></label>
+      </div>
+    <p class="note">정지 무늬에서 중앙 네 칸과 모서리 네 칸을 각각 3회 이상 측정해 백색·흑색별 중앙값을 입력하세요. 측정 지름은 한 칸의 절반 이하로 맞춥니다.</p>
+    <div class="stim-grid">
+      <label class="field">중앙 흰 칸<input id="white" type="number" step="any" min="0"></label>
+      <label class="field">중앙 검은 칸<input id="black" type="number" step="any" min="0"></label>
+      <label class="field">외곽 흰 칸<input id="peripheralWhite" type="number" step="any" min="0"></label>
+      <label class="field">외곽 검은 칸<input id="peripheralBlack" type="number" step="any" min="0"></label>
     </div>
-    <div class="stage">
-      <canvas id="stim" width="920" height="560"></canvas>
-      <div class="readout" id="readout"></div>
-    </div>
-    <p class="note">환자용 <b>모니터 자극기</b> 표시면입니다. 키: <kbd>Space</kbd> 정지 ·
-      <kbd>F</kbd> 플래시 · <kbd>P</kbd> 패턴 · <kbd>M</kbd> 멀티포컬</p>
+    <p id="result" role="status"></p>
+  </details>
+  <div class="stim-foot">
+    <p>검사용 장비에 연결하기 전, 평균 휘도의 순간 변화와 화면 중앙의 실제 반전 시점을 광센서로 확인하세요. 브라우저는 증폭기에 TTL 신호를 보내지 않습니다.</p>
+    <a href="https://link.springer.com/article/10.1007/s10633-025-10042-1" target="_blank" rel="noopener">VEP 2025</a>
+    <a href="https://link.springer.com/article/10.1007/s10633-024-09970-1" target="_blank" rel="noopener">PERG 2024</a>
+    <a href="https://link.springer.com/article/10.1007/s10633-023-09932-z" target="_blank" rel="noopener">교정 지침 2023</a>
+    <a href="https://iscev.wildapricot.org/standards" target="_blank" rel="noopener">ISCEV 표준 목록 ↗</a>
+  </div>
+</div>
   </section>
 
   <p class="foot">ERG·VEP Visual Electrophysiology · ISCEV ffERG 2022 · PERG 2024 · VEP 2025 · mfERG 2021 —
@@ -679,7 +743,7 @@ function redrawAll(){ if(!LAST) return;
   let i=0; for(const sk of LAST.order){ drawTraces(cards[i++], LAST.byStep[sk].traces); } }
 
 // ---- protocol select + chips ------------------------------------------
-const protoSel=document.getElementById("protocol");
+const protoSel=document.getElementById("exam-protocol");
 const groups={};
 for(const [k,p] of Object.entries(PROTOCOLS)) (groups[p.test_type]=groups[p.test_type]||[]).push([k,p.label]);
 for(const [tt,list] of Object.entries(groups)){
@@ -718,77 +782,19 @@ acqBtn.addEventListener("click",()=>{
     acqBtn.disabled=false; acqBtn.classList.remove("busy"); acqLabel.textContent="측정 시작"; },900);
 });
 
-/* ====================================================================
-   Stimulus monitor
-   ==================================================================== */
-const scv=document.getElementById("stim"), sctx=scv.getContext("2d"), readout=document.getElementById("readout");
-const $=id=>document.getElementById(id);
-let phase=0, running=true, lastSwitch=0, flashUntil=0, mfCache=null;
-
-function checkerboard(parity){
-  const W=scv.width,H=scv.height, contrast=Math.min(1,Math.max(0,parseFloat($("contrast").value)||0.97));
-  const hi=Math.round(127.5+127.5*contrast), lo=Math.round(127.5-127.5*contrast);
-  const deg=Math.max(0.1,parseFloat($("check_deg").value)||1), size=Math.max(8,Math.round(deg*34));
-  const cols=Math.ceil(W/size), rows=Math.ceil(H/size);
-  for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){ const on=((r+c+parity)%2)===0;
-    sctx.fillStyle=`rgb(${on?hi:lo},${on?hi:lo},${on?hi:lo})`; sctx.fillRect(c*size,r*size,size,size); }
-}
-function fixation(){ const cx=scv.width/2,cy=scv.height/2; sctx.strokeStyle="#e11d48";sctx.lineWidth=3;
-  sctx.beginPath();sctx.moveTo(cx-14,cy);sctx.lineTo(cx+14,cy);sctx.moveTo(cx,cy-14);sctx.lineTo(cx,cy+14);sctx.stroke(); }
-function buildMf(count){
-  let R=0; while(1+3*R*(R+1)<count) R++;
-  let cells=[];
-  for(let q=-R;q<=R;q++) for(let r=Math.max(-R,-q-R);r<=Math.min(R,-q+R);r++){
-    const d=(Math.abs(q)+Math.abs(r)+Math.abs(q+r))/2; cells.push({q,r,d,a:Math.atan2(r+q/2,q)}); }
-  cells.sort((x,y)=>x.d-y.d||x.a-y.a); cells=cells.slice(0,count);
-  const W=scv.width,H=scv.height,s3=Math.sqrt(3), base=Math.min(W,H)/(2*(R+1)*(1+0.12*R)*1.55);
-  for(const c of cells){ const px=base*s3*(c.q+c.r/2), py=base*1.5*c.r, st=1+0.12*c.d;
-    c.x=W/2+px*st; c.y=H/2+py*st; c.size=base*0.95*(1+0.13*c.d); }
-  return {count,cells};
-}
-function hexPath(cx,cy,size,fill){ sctx.beginPath();
-  for(let k=0;k<6;k++){ const a=Math.PI/180*(60*k-30),x=cx+size*Math.cos(a),y=cy+size*Math.sin(a); k?sctx.lineTo(x,y):sctx.moveTo(x,y); }
-  sctx.closePath(); sctx.fillStyle=fill; sctx.fill(); sctx.strokeStyle="#444";sctx.lineWidth=1;sctx.stroke(); }
-function drawMfocal(now){
-  const count=parseInt($("hexagons").value,10)||61; if(!mfCache||mfCache.count!==count) mfCache=buildMf(count);
-  sctx.fillStyle="#7f7f7f"; sctx.fillRect(0,0,scv.width,scv.height);
-  const step=running?Math.floor(now/60):0;
-  for(let i=0;i<mfCache.cells.length;i++){ const c=mfCache.cells[i];
-    const bit=(((step*73856093)^(i*19349663)^((step>>1)*83492791))>>>((i+step)%17))&1;
-    hexPath(c.x,c.y,c.size,bit?"#fff":"#000"); }
-}
-function stimFrame(now){
-  const mode=$("mode").value, rate=Math.max(0.1,parseFloat($("rate_hz").value)||2), W=scv.width,H=scv.height;
-  if(mode==="pattern"){ const iv=1000/rate; if(running&&now-lastSwitch>=iv){phase^=1;lastSwitch=now;}
-    checkerboard(phase); fixation();
-    readout.textContent=`Pattern reversal · ${rate} rev/s · ${$("check_deg").value}° · ${Math.round($("contrast").value*100)}% contrast`;
-  } else if(mode==="flicker"){ const iv=1000/(2*rate); if(running&&now-lastSwitch>=iv){phase^=1;lastSwitch=now;}
-    sctx.fillStyle=phase?"#fff":"#000"; sctx.fillRect(0,0,W,H); fixation();
-    readout.textContent=`Flicker · ${rate} Hz full-field`;
-  } else if(mode==="mfocal"){ drawMfocal(now); fixation();
-    readout.textContent=`Multifocal mfERG · ${parseInt($("hexagons").value,10)||61} hexagons · m-sequence`;
-  } else { const iv=1000/rate; if(running&&now-lastSwitch>=iv){flashUntil=now+4;lastSwitch=now;}
-    sctx.fillStyle="#000";sctx.fillRect(0,0,W,H); if(now<flashUntil){sctx.fillStyle="#fff";sctx.fillRect(0,0,W,H);} fixation();
-    readout.textContent=`Flash · ${rate}/s (Ganzfeld)`; }
-  requestAnimationFrame(stimFrame);
-}
-$("toggle").addEventListener("click",()=>{ running=!running; $("toggle").textContent=running?"일시정지":"재개"; });
-document.addEventListener("keydown",e=>{
-  if(document.getElementById("view-stim").classList.contains("hidden")) return;
-  if(e.code==="Space"){ e.preventDefault(); $("toggle").click(); }
-  if(e.key==="f"||e.key==="F") $("mode").value="flash";
-  if(e.key==="p"||e.key==="P") $("mode").value="pattern";
-  if(e.key==="m"||e.key==="M") $("mode").value="mfocal";
-});
-requestAnimationFrame(stimFrame);
-
 /* ---- tabs + theme redraw ---------------------------------------------- */
 const tabE=document.getElementById("tab-exam"), tabS=document.getElementById("tab-stim");
 const viewE=document.getElementById("view-exam"), viewS=document.getElementById("view-stim");
+let lastPreview = "";
 function selectTab(which){
   const exam=which==="exam";
   tabE.setAttribute("aria-selected",exam); tabS.setAttribute("aria-selected",!exam);
   viewE.classList.toggle("hidden",!exam); viewS.classList.toggle("hidden",exam);
+  if (!exam && protoSel.value !== lastPreview) {
+    const select = document.getElementById("protocol");
+    select.value = lastPreview = protoSel.value;
+    select.dispatchEvent(new Event("change"));
+  }
 }
 tabE.addEventListener("click",()=>selectTab("exam"));
 tabS.addEventListener("click",()=>selectTab("stim"));
@@ -799,6 +805,10 @@ new MutationObserver(redrawAll).observe(document.documentElement,{attributes:tru
 
 // first render
 renderExam("VEP_pattern_reversal",["OD","OS"]); seqState(seqItems.length);
+window.previewProtocols = PROTOCOLS;
 </script>
+<script src="../static/js/iscev-pattern.js"></script>
+<script src="../static/js/iscev-mf.js"></script>
+<script src="../static/js/stimulus.js"></script>
 </body>
 </html>
